@@ -98,10 +98,14 @@ fs.mkdirSync(OUT, { recursive: true });
   check('titled Tax Invoice', await t('.sh-title'), 'Tax Invoice');
   check('GST summary has 3 rates', await page.locator('.sh-slabs tbody tr').count(), 3);
   await page.screenshot({ path: OUT + '/3-invoice-view.png', fullPage: true });
-  await page.emulateMedia({ media: 'print' });
-  await page.pdf({ path: OUT + '/invoice-SLG-0101.pdf', format: 'A4', preferCSSPageSize: true, printBackground: true });
-  await page.screenshot({ path: OUT + '/4-print-layout.png', fullPage: true });
-  await page.emulateMedia({ media: 'screen' });
+  check('no print button', await page.locator('text=Print').count(), 0);
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pdf')]);
+  check('PDF file name', dl.suggestedFilename(), 'Invoice-SLG-0101.pdf');
+  const pdfPath = OUT + '/' + dl.suggestedFilename();
+  await dl.saveAs(pdfPath);
+  const pdf = fs.readFileSync(pdfPath).toString('latin1');
+  check('PDF is one A4 page', (pdf.match(/\/Type \/Page\b/g) || []).length, 1);
+  check('PDF page size is A4', /\/MediaBox \[0 0 595\.2\d* 841\.8\d*\]/.test(pdf), true);
 
   console.log('Second invoice: cash sale, flat discount, earlier date');
   await page.goto(URL + '#new');
@@ -169,6 +173,11 @@ fs.mkdirSync(OUT, { recursive: true });
   }
   await ph.goto(URL + '#new');
   await ph.screenshot({ path: OUT + '/p-new-full.png', fullPage: true });
+  await ph.goto(URL + '#invoice/' + id);
+  const [pdl] = await Promise.all([ph.waitForEvent('download', { timeout: 30000 }), ph.click('#pdf')]);
+  await pdl.saveAs(OUT + '/phone-' + pdl.suggestedFilename());
+  const ppdf = fs.readFileSync(OUT + '/phone-' + pdl.suggestedFilename()).toString('latin1');
+  check('PDF from phone is one A4 page', (ppdf.match(/\/Type \/Page\b/g) || []).length, 1);
 
   console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');
   if (errors.length) process.exitCode = 1;

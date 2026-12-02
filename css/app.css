@@ -260,7 +260,7 @@ input.num { text-align: right; }
 .chart .grid { stroke: #e6e5e2; stroke-dasharray: 3 3; }
 .chart .axis { stroke: #cfcdc9; }
 .chart .hit { fill: transparent; cursor: pointer; }
-.chart .fill { fill: var(--hue); }
+.chart .fill { fill: var(--hue); pointer-events: none; }
 .chart .bar:hover .fill { fill: #174d9c; }
 .chart .bar.sel .fill { fill: var(--accent); }
 .chart .bar.sel .hit { fill: #f1f0ee; }
@@ -383,16 +383,16 @@ input.num { text-align: right; }
   .savebar strong { font-size: 20px; line-height: 1.1; }
   .savebar .btn { flex: 0 0 auto; }
 
-  .sheet { padding: 16px; font-size: 11.5px; min-height: 0; }
-  .sh-head { flex-direction: column; gap: 12px; }
-  .sh-doc { text-align: left; }
-  .sh-doc dl div { justify-content: flex-start; }
-  .sh-name { font-size: 18px; }
-  .sh-foot { flex-direction: column-reverse; }
-  .sh-sums { width: 100% !important; }
-  .sheet th, .sheet td { padding: 6px 4px; }
-  .sh-lines .c-sn { width: 28px; }
-  .sh-end { padding-top: 28px; }
+  .sheet-wrap .sheet { padding: 16px; font-size: 11.5px; min-height: 0; }
+  .sheet-wrap .sh-head { flex-direction: column; gap: 12px; }
+  .sheet-wrap .sh-doc { text-align: left; }
+  .sheet-wrap .sh-doc dl div { justify-content: flex-start; }
+  .sheet-wrap .sh-name { font-size: 18px; }
+  .sheet-wrap .sh-foot { flex-direction: column-reverse; }
+  .sheet-wrap .sh-sums { width: 100% !important; }
+  .sheet-wrap .sheet th, .sheet-wrap .sheet td { padding: 6px 4px; }
+  .sheet-wrap .sh-lines .c-sn { width: 28px; }
+  .sheet-wrap .sh-end { padding-top: 28px; }
 
   .sales-figs { grid-template-columns: 1fr 1fr; }
   .fig { padding-right: 12px; }
@@ -424,14 +424,9 @@ input.num { text-align: right; }
   .prod-table .row-actions { grid-area: act; width: auto; text-align: left; margin-top: 4px; }
 }
 
-/* ---------- print: only the A4 invoice ---------- */
-@page { size: A4; margin: 10mm; }
-@media print {
-  body { background: #fff; }
-  .topbar, .bottombar, .savebar, .toast, .no-print, .danger-line { display: none !important; }
-  #app { padding: 0; max-width: none; }
-  .sheet-wrap { overflow: visible; }
-  .sheet { width: auto; max-width: none; min-height: 262mm; border: 0; padding: 0; font-size: 12.5px; }
-  .sh-lines tr, .sh-sums, .sh-slabs { break-inside: avoid; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* ---------- PDF: the copy of the invoice handed to the PDF maker, always the A4 layout ---------- */
+.pdf-stage { position: fixed; left: -10000px; top: 0; }
+.sheet.sheet-pdf {
+  width: 190mm; max-width: none; min-height: 268mm; /* A4 is 297mm; 10mm margins leave 277mm */
+  border: 0; border-radius: 0; padding: 0; font-size: 12.5px;
 }

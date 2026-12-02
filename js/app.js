@@ -1,4 +1,4 @@
-/* Shop Invoices: screens, routing and printing. Depends on Calc (calc.js) and Store (store.js). */
+/* Shop Invoices: screens, routing and PDF download. Depends on Calc (calc.js) and Store (store.js). */
 (function () {
   'use strict';
 
@@ -308,7 +308,7 @@
   }
 
   // =====================================================================
-  // Printable invoice (A4)
+  // Invoice sheet (A4) and PDF download
   // =====================================================================
   function sheetHTML(inv) {
     var shop = Object.assign({}, Store.settings, inv.shop || {});
@@ -388,21 +388,20 @@
     }
     document.title = inv.number + ' · ' + (Store.settings.shopName || 'Shop Invoices');
     app.innerHTML =
-      '<div class="title-row no-print">' +
+      '<div class="title-row">' +
         '<div><h1>Invoice <span class="num">' + esc(inv.number) + '</span></h1>' +
         '<p class="sub">' + esc(inv.customer && inv.customer.name || 'Cash sale') + ' · ' + prettyDate(inv.date) +
         ' · <strong class="num">' + rs(inv.grandTotal) + '</strong></p></div>' +
         '<div class="actions">' +
-          '<button type="button" class="btn btn-primary" id="print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Print or save PDF</button>' +
+          '<button type="button" class="btn btn-primary" id="pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download PDF</button>' +
           '<a class="btn btn-secondary" href="#edit/' + esc(inv.id) + '">Edit</a>' +
           '<a class="btn btn-secondary" href="#new">New invoice</a>' +
         '</div>' +
       '</div>' +
-      '<p class="hint no-print">To get a PDF, press <strong>Print or save PDF</strong> and choose <strong>Save as PDF</strong> as the printer. Paper size A4.</p>' +
       '<div class="sheet-wrap">' + sheetHTML(inv) + '</div>' +
-      '<div class="danger-line no-print"><button type="button" class="btn btn-danger-text" id="del-inv">Delete this invoice</button></div>';
+      '<div class="danger-line"><button type="button" class="btn btn-danger-text" id="del-inv">Delete this invoice</button></div>';
 
-    $('#print').addEventListener('click', function () { window.print(); });
+    $('#pdf').addEventListener('click', function () { downloadPdf(inv, this); });
     $('#del-inv').addEventListener('click', function () {
       if (!confirm('Delete invoice ' + inv.number + ' for ' + rs(inv.grandTotal) + '? This cannot be undone.')) return;
       Store.deleteInvoice(inv.id);
@@ -410,7 +409,54 @@
       location.hash = '#history';
     });
   }
-  window.addEventListener('afterprint', function () { document.title = 'Shop Invoices'; });
+
+  // The PDF library (js/vendor, about 0.9 MB) is loaded only when a PDF is first asked for.
+  var pdfLib = null;
+  function loadPdfLib() {
+    if (window.html2pdf) return Promise.resolve(window.html2pdf);
+    if (pdfLib) return pdfLib;
+    pdfLib = new Promise(function (resolve, reject) {
+      var sc = document.createElement('script');
+      sc.src = 'js/vendor/html2pdf.bundle.min.js';
+      sc.onload = function () { resolve(window.html2pdf); };
+      sc.onerror = function () { pdfLib = null; reject(new Error('PDF maker did not load')); };
+      document.head.appendChild(sc);
+    });
+    return pdfLib;
+  }
+
+  function pdfFileName(inv) {
+    return 'Invoice-' + String(inv.number).replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') + '.pdf';
+  }
+
+  function downloadPdf(inv, btn) {
+    var label = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'Making PDF…';
+    var stage = document.createElement('div');
+    stage.className = 'pdf-stage';
+    stage.setAttribute('aria-hidden', 'true');
+    stage.innerHTML = sheetHTML(inv).replace('class="sheet"', 'class="sheet sheet-pdf"');
+    document.body.appendChild(stage);
+    var done = function () { stage.remove(); btn.disabled = false; btn.innerHTML = label; };
+    loadPdfLib().then(function (html2pdf) {
+      return html2pdf().set({
+        margin: 10,
+        filename: pdfFileName(inv),
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, backgroundColor: '#ffffff', logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.sh-foot'] }
+      }).from(stage.firstElementChild).save();
+    }).then(function () {
+      done();
+      toast('PDF downloaded: ' + pdfFileName(inv));
+    }).catch(function (err) {
+      console.error(err);
+      done();
+      toast('Could not make the PDF. Please try again.');
+    });
+  }
 
   // =====================================================================
   // History with daily and monthly sales
@@ -693,7 +739,7 @@
       '<div class="title-row"><div><h1>Settings</h1><p class="sub">Saved on this device. Download a backup now and then to keep your data safe.</p></div></div>' +
 
       '<section class="set-row" aria-labelledby="set-shop-h">' +
-        '<div class="set-label"><h2 id="set-shop-h">Shop details</h2><p>Printed at the top of every invoice. Leave GSTIN empty if your shop is not GST registered: the invoice is then titled “Invoice” and GST is left out when every rate is 0%.</p></div>' +
+        '<div class="set-label"><h2 id="set-shop-h">Shop details</h2><p>Shown at the top of every invoice. Leave GSTIN empty if your shop is not GST registered: the invoice is then titled “Invoice” and GST is left out when every rate is 0%.</p></div>' +
         '<form class="set-panel" id="shop-form" novalidate>' +
           '<label class="field"><span>Shop name</span><input id="s-name" value="' + esc(s.shopName) + '" autocomplete="organization"></label>' +
           '<label class="field"><span>Address</span><textarea id="s-address" rows="3">' + esc(s.address) + '</textarea></label>' +

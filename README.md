@@ -22,7 +22,7 @@ copy. To move data between them, use **Settings → Backup** (see below).
    - **Invoice prefix**, for example `INV-` or `2026-27/`
    - **Next number**: `1` for a new shop, or the number after your last paper bill
    - **Default GST rate** for new items
-   - the **note** printed at the bottom (for example "Goods once sold will not be taken back")
+   - the **note** shown at the bottom (for example "Goods once sold will not be taken back")
 
    Press **Save invoice settings**.
 4. Open **Products** and add the items you sell most, with their rate (before GST) and GST %.
@@ -37,17 +37,17 @@ copy. To move data between them, use **Settings → Backup** (see below).
 5. Enter a **discount** if needed: choose **₹** for a fixed amount or **%** for a percentage.
 6. The totals update as you type: subtotal, discount, taxable value, CGST, SGST, round off, grand
    total, and the amount in words.
-7. Press **Save invoice**. The invoice gets the next number automatically and opens as an A4 page.
+7. Press **Save invoice**. The invoice gets the next number automatically and opens as an A4 page,
+   with a **Download PDF** button.
 
 If you close the app halfway through, the unsaved invoice is still there when you come back.
 Any new item name you type is added to your product list when you save.
 
-## Printing or saving a PDF
+## Downloading the invoice as a PDF
 
-On the invoice page press **Print or save PDF**.
-- To print, choose your printer.
-- For a PDF, choose **Save as PDF** as the printer, with paper size **A4**. On a phone, the PDF can
-  then be shared on WhatsApp or email.
+On the invoice page press **Download PDF**. An A4 PDF named after the invoice number (for example
+`Invoice-INV-0012.pdf`) is saved to your Downloads, ready to send on WhatsApp or email. It works
+without internet.
 
 ## History and sales totals
 
@@ -56,7 +56,7 @@ Open **History** to see every saved invoice, newest first.
 - **Sales in**: the total for a month. The bar chart shows each day of that month; tap a bar to see
   that day's total.
 - **Search** by invoice number, customer name, phone number or item name.
-- Tap an invoice to open it, print it again, **Edit** it (it keeps its number) or delete it.
+- Tap an invoice to open it, download its PDF again, **Edit** it (it keeps its number) or delete it.
 
 ## Keeping your data safe
 
@@ -102,6 +102,8 @@ Plain HTML, CSS and JavaScript with no build step.
 - `js/calc.js`: totals, Indian number format, amount in words (no browser needed)
 - `js/store.js`: saving to `localStorage`, backup and restore
 - `js/app.js`: the screens
+- `js/vendor/html2pdf.bundle.min.js`: html2pdf.js 0.10.1 (MIT licence, see `js/vendor/`), loaded only
+  when a PDF is downloaded
 - `tests/calc.test.js`: `node tests/calc.test.js` checks the sums against hand-worked figures
 - `tests/e2e.test.js`: start `python3 -m http.server 8123` in this folder, then
   `node tests/e2e.test.js` types the sample invoice into the real app in a browser (needs Playwright)
